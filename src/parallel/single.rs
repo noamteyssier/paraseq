@@ -100,6 +100,7 @@ where
 
         records_processed += take_count;
         processor.on_batch_complete()?;
+        processor.on_batch_released()?;
     }
     processor.on_thread_complete()?;
     Ok(())

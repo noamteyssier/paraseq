@@ -225,6 +225,7 @@ fn spawn_worker<'scope, 'env, S, T>(
                 if ctx.ordered {
                     ctx.order_gate.advance(batch_end);
                 }
+                worker_processor.on_batch_released()?;
             }
             worker_processor.on_thread_complete()?;
             Ok(())

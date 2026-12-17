@@ -110,6 +110,9 @@ impl<Rf: Record, P: ParallelProcessor<Rf>> ParallelProcessor<Rf> for Ordered<P> 
     fn on_batch_complete(&mut self) -> Result<()> {
         self.0.on_batch_complete()
     }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.0.on_batch_released()
+    }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.0.on_thread_complete()
     }
@@ -137,6 +140,9 @@ impl<Rf: Record, P: PairedParallelProcessor<Rf>> PairedParallelProcessor<Rf> for
     fn on_batch_complete(&mut self) -> Result<()> {
         self.0.on_batch_complete()
     }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.0.on_batch_released()
+    }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.0.on_thread_complete()
     }
@@ -163,6 +169,9 @@ impl<Rf: Record, P: MultiParallelProcessor<Rf>> MultiParallelProcessor<Rf> for O
     }
     fn on_batch_complete(&mut self) -> Result<()> {
         self.0.on_batch_complete()
+    }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.0.on_batch_released()
     }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.0.on_thread_complete()
@@ -275,6 +284,35 @@ mod tests {
         let mut sorted = emitted.lock().unwrap().clone();
         sorted.sort_unstable();
         assert_eq!(sorted, (0..N_RECORDS).collect::<Vec<_>>());
+    }
+
+    /// Counts `on_batch_released` calls.
+    #[derive(Clone, Default)]
+    struct ReleaseCounter(Arc<std::sync::atomic::AtomicUsize>);
+
+    impl<Rf: Record> ParallelProcessor<Rf> for ReleaseCounter {
+        fn process_record(&mut self, _record: Rf) -> Result<(), Error> {
+            Ok(())
+        }
+        fn on_batch_released(&mut self) -> Result<(), Error> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn test_on_batch_released_once_per_batch() {
+        for threads in [1, 8] {
+            let counter = ReleaseCounter::default();
+            let reader =
+                fastq::Reader::with_batch_size(Cursor::new(make_fastq(N_RECORDS)), BATCH_SIZE)
+                    .unwrap();
+            reader
+                .process_parallel(&mut Ordered(counter.clone()), threads)
+                .unwrap();
+            let n = counter.0.load(std::sync::atomic::Ordering::Relaxed);
+            assert_eq!(n, N_RECORDS / BATCH_SIZE, "threads={threads}");
+        }
     }
 
     #[test]
