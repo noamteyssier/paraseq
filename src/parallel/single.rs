@@ -229,6 +229,23 @@ mod tests {
     }
 
     #[test]
+    fn test_record_limit_ignores_truncation_past_the_limit() {
+        // The cut record lies past the limit, in the same fill: the limited
+        // records are read; without a limit, the cut is reported.
+        let mut data = make_fastq(N_RECORDS);
+        data.extend_from_slice(b"@cut\nACGT\n");
+        let mut reader = fastq::Reader::new(Cursor::new(data.clone()));
+        reader.set_record_limit(LIMIT);
+        let mut processor = CountingProcessor::default();
+        reader.process_parallel(&mut processor, 1).unwrap();
+        assert_eq!(processor.count(), LIMIT);
+
+        let reader = fastq::Reader::new(Cursor::new(data));
+        let mut processor = CountingProcessor::default();
+        assert!(reader.process_parallel(&mut processor, 1).is_err());
+    }
+
+    #[test]
     fn test_record_limit_non_multiple_of_batch() {
         // 45 is not a multiple of BATCH_SIZE (10), so the last batch is truncated.
         let reader = make_limited_reader(make_fastq(N_RECORDS), 45);

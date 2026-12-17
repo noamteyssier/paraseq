@@ -177,7 +177,14 @@ impl<R: io::Read, S: BatchSet> ReaderBase<R, S> {
         if let Some(0) = self.record_limit {
             return Ok(false);
         }
-        let filled = rset.fill(self)?;
+        let filled = match rset.fill(self) {
+            Ok(filled) => filled,
+            // A fill that errors (on a cut tail, say) still holds the whole
+            // records it scanned before the error. If they meet the limit, the
+            // error lies past the records asked for: hand those on instead.
+            Err(_) if self.record_limit.is_some_and(|n| rset.n_records() >= n) => true,
+            Err(e) => return Err(e),
+        };
         if filled {
             if let Some(remaining) = &mut self.record_limit {
                 let n = rset.n_records().min(*remaining);
