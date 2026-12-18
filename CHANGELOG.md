@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
+## 0.6.5
+
+### Changed
+
+- Dependencies upgraded to their latest versions (`itertools` 0.16, `fearless_simd` 1.3.0 off its release candidate, patch bumps elsewhere), so builds no longer resolve to yanked releases.
+
+### Removed
+
+- Unused `env_logger` dependency.
+
 ## 0.6.4
 
 ### Added
