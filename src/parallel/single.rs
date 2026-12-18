@@ -100,6 +100,7 @@ where
 
         records_processed += take_count;
         processor.on_batch_complete()?;
+        processor.on_batch_released()?;
     }
     processor.on_thread_complete()?;
     Ok(())
@@ -225,6 +226,23 @@ mod tests {
         reader.process_parallel(&mut processor, 4).unwrap();
 
         assert_eq!(processor.count(), LIMIT);
+    }
+
+    #[test]
+    fn test_record_limit_ignores_truncation_past_the_limit() {
+        // The cut record lies past the limit, in the same fill: the limited
+        // records are read; without a limit, the cut is reported.
+        let mut data = make_fastq(N_RECORDS);
+        data.extend_from_slice(b"@cut\nACGT\n");
+        let mut reader = fastq::Reader::new(Cursor::new(data.clone()));
+        reader.set_record_limit(LIMIT);
+        let mut processor = CountingProcessor::default();
+        reader.process_parallel(&mut processor, 1).unwrap();
+        assert_eq!(processor.count(), LIMIT);
+
+        let reader = fastq::Reader::new(Cursor::new(data));
+        let mut processor = CountingProcessor::default();
+        assert!(reader.process_parallel(&mut processor, 1).is_err());
     }
 
     #[test]

@@ -14,6 +14,14 @@ pub trait GenericProcessor<Rf>: Send + Clone {
         Ok(())
     }
 
+    /// Called after `on_batch_complete`, once later batches may commit: in ordered mode,
+    /// after the order gate has moved past this batch. Expensive work deferred from an
+    /// ordered `on_batch_complete` (compressing output, say) runs here without holding up
+    /// other threads' batches.
+    fn on_batch_released(&mut self) -> Result<()> {
+        Ok(())
+    }
+
     /// Called when the processing for a thread is complete
     fn on_thread_complete(&mut self) -> Result<()> {
         Ok(())
@@ -55,6 +63,14 @@ pub trait ParallelProcessor<Rf: Record>: Send + Clone {
         Ok(())
     }
 
+    /// Called after `on_batch_complete`, once later batches may commit: in ordered mode,
+    /// after the order gate has moved past this batch. Expensive work deferred from an
+    /// ordered `on_batch_complete` (compressing output, say) runs here without holding up
+    /// other threads' batches.
+    fn on_batch_released(&mut self) -> Result<()> {
+        Ok(())
+    }
+
     /// Called when the processing for a thread is complete
     fn on_thread_complete(&mut self) -> Result<()> {
         Ok(())
@@ -87,6 +103,9 @@ impl<Rf: Record, P: ParallelProcessor<Rf>> GenericProcessor<Rf> for P {
     fn on_batch_complete(&mut self) -> Result<()> {
         self.on_batch_complete()
     }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.on_batch_released()
+    }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.on_thread_complete()
     }
@@ -117,6 +136,14 @@ pub trait PairedParallelProcessor<Rf: Record>: Send + Clone {
 
     /// Called when a batch of records is complete
     fn on_batch_complete(&mut self) -> Result<()> {
+        Ok(())
+    }
+
+    /// Called after `on_batch_complete`, once later batches may commit: in ordered mode,
+    /// after the order gate has moved past this batch. Expensive work deferred from an
+    /// ordered `on_batch_complete` (compressing output, say) runs here without holding up
+    /// other threads' batches.
+    fn on_batch_released(&mut self) -> Result<()> {
         Ok(())
     }
 
@@ -152,6 +179,9 @@ impl<Rf: Record, P: PairedParallelProcessor<Rf>> GenericProcessor<(Rf, Rf)> for 
     fn on_batch_complete(&mut self) -> Result<()> {
         self.on_batch_complete()
     }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.on_batch_released()
+    }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.on_thread_complete()
     }
@@ -182,6 +212,14 @@ pub trait MultiParallelProcessor<Rf: Record>: Send + Clone {
 
     /// Called when a batch of records is complete
     fn on_batch_complete(&mut self) -> Result<()> {
+        Ok(())
+    }
+
+    /// Called after `on_batch_complete`, once later batches may commit: in ordered mode,
+    /// after the order gate has moved past this batch. Expensive work deferred from an
+    /// ordered `on_batch_complete` (compressing output, say) runs here without holding up
+    /// other threads' batches.
+    fn on_batch_released(&mut self) -> Result<()> {
         Ok(())
     }
 
@@ -219,6 +257,9 @@ impl<Rf: Record, P: MultiParallelProcessor<Rf>> GenericProcessor<SmallVec<[Rf; M
     }
     fn on_batch_complete(&mut self) -> Result<()> {
         self.on_batch_complete()
+    }
+    fn on_batch_released(&mut self) -> Result<()> {
+        self.on_batch_released()
     }
     fn on_thread_complete(&mut self) -> Result<()> {
         self.on_thread_complete()

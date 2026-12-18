@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
+## 0.6.4
+
+### Added
+
+- `on_batch_released` on `ParallelProcessor`, `PairedParallelProcessor`, `MultiParallelProcessor` and `GenericProcessor`: called after `on_batch_complete`, once later batches may commit (in ordered mode, after the order gate has moved past the batch). Work deferred from an ordered `on_batch_complete`, such as compressing output, runs here without holding up other threads' batches. Default no-op; forwarded by `Ordered`.
+
+### Fixed
+
+- With a record limit set, a FASTQ cut after the limit no longer fails the limited read: the whole records before the cut are handed on when they meet the limit, as in 0.6.2. A cut before the limit is still an error.
+
 ## 0.6.3
 
 ### Added
